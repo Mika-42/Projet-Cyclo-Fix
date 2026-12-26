@@ -1,0 +1,9 @@
+<%- include('header',{title:'Se connecter'}) %>
+<form method="post" action="/login">
+<%- include('csrf') %>
+<input type="hidden" name="returnTo" value="<%= returnTo %>">
+<%- include('field',{key:'email',label:'Adresse électronique',type:'email',auto:'username'}) %>
+<%- include('field',{key:'password',label:'Mot de passe',type:'password',auto:'current-password'}) %>
+<button>Se connecter</button></form>
+<a href="/forgot-password">Mot de passe oublié ?</a>
+<%- include('footer') %>

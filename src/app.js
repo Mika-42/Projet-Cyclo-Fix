@@ -11,9 +11,12 @@ app.locals.csrf = ''
 app.locals.notice = ''
 app.locals.errors = {}
 app.locals.values = {}
+app.use((req,res,next) => { res.set('Cache-Control','no-store'); next() })
 app.use(require('cookie-parser')())
-app.use(require('./services/csrf').csrf)
 app.use(require('./services/session').load)
+const {requireAuth} = require('./services/access')
+app.all(['/account','/change-password'],requireAuth)
+app.use(require('./services/csrf').csrf)
 app.use(require('./routes/auth'))
 app.get('/register', (req,res) => res.render('register'))
 app.get('/', (req,res) => res.render('home'))
