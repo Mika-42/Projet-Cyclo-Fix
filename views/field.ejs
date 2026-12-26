@@ -1,0 +1,6 @@
+<label for="<%= key %>"><%= label %></label>
+<input id="<%= key %>" name="<%= key %>" type="<%= type %>" required
+  autocomplete="<%= auto %>"
+  <% if (type !== 'password' && key !== 'code') { %>value="<%= values[key] || '' %>"<% } %>
+  <% if (errors[key]) { %>aria-invalid="true" aria-describedby="<%= key %>-error"<% } %>>
+<% if (errors[key]) { %><small role="alert" id="<%= key %>-error"><%= errors[key] %></small><% } %>

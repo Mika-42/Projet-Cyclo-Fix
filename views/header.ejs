@@ -1,0 +1,13 @@
+<!doctype html>
+<html lang="fr"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title><%= title %> | Cyclo’Fix</title><link rel="stylesheet" href="/style.css"></head>
+<body><header><nav><a href="/">Cyclo’Fix</a>
+<% if (user) { %>
+<a href="/account">Mon compte</a>
+<form method="post" action="/logout"><%- include('csrf') %><button>Se déconnecter</button></form>
+<% } else { %>
+<a href="/login">Se connecter</a><a href="/register">Créer un compte</a>
+<% } %></nav></header>
+<main><h1><%= title %></h1>
+<% if (notice) { %><p role="status"><%= notice %></p><% } %>
