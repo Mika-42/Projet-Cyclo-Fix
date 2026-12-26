@@ -11,5 +11,8 @@ app.locals.csrf = ''
 app.locals.notice = ''
 app.locals.errors = {}
 app.locals.values = {}
+app.use(require('cookie-parser')())
+app.use(require('./services/csrf').csrf)
+app.get('/register', (req,res) => res.render('register'))
 app.get('/', (req,res) => res.render('home'))
 module.exports = app

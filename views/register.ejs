@@ -1,0 +1,10 @@
+<%- include('header',{title:'Créer un compte'}) %>
+<form method="post" action="/register">
+<%- include('csrf') %>
+<%- include('field',{key:'firstName',label:'Prénom',type:'text',auto:'given-name'}) %>
+<%- include('field',{key:'lastName',label:'Nom',type:'text',auto:'family-name'}) %>
+<%- include('field',{key:'email',label:'Adresse électronique',type:'email',auto:'email'}) %>
+<%- include('new-password',{key:'password'}) %>
+<button>Créer un compte</button></form>
+<a href="/login">Se connecter</a>
+<%- include('footer') %>
