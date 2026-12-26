@@ -1,0 +1,8 @@
+<%- include('header',{title:'Modifier mon mot de passe'}) %>
+<form method="post" action="/change-password">
+<%- include('csrf') %>
+<%- include('field',{key:'currentPassword',label:'Mot de passe actuel',type:'password',auto:'current-password'}) %>
+<%- include('new-password',{key:'newPassword'}) %>
+<button>Enregistrer</button></form>
+<a href="/account">Retour à mon compte</a>
+<%- include('footer') %>
