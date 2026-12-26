@@ -4,7 +4,7 @@ function validateEmail(value) {
   const email = normalizeEmail(value)
   const [local,domain] = email.split('@')
   return email.length <= 254 && local.length <= 64 &&
-    /^[^\s@.]+(?:\.[^\s@.]+)*@[^\s@]+$/u.test(email) &&
+    /^[^\s@.\x00-\x1f\x7f]+(?:\.[^\s@.\x00-\x1f\x7f]+)*@[^\s@]+$/u.test(email) &&
     /^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/.test(domain)
 }
 function validatePassword(v) {
