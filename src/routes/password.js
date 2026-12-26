@@ -34,4 +34,47 @@ router.post('/change-password',async (req,res) => {
   if (!changed) return res.redirect(303,'/login')
   res.redirect(303,'/account?info=password-changed')
 })
+
+const codes = require('../services/codes')
+const {normalizeEmail,validateEmail} = require('../services/validation')
+const {rateLimit} = require('express-rate-limit')
+const limit = n => rateLimit({windowMs:900000,limit:n,message:'Trop de tentatives.'})
+router.get('/forgot-password',(req,res) => {
+  const notice = req.query.info === 'code-requested' ?
+    'Si un compte existe avec cet email, un code a été créé. Appelez-nous au 03 84 00 00 00.' : ''
+  res.render('recover',{notice,reset:false})
+})
+router.post('/forgot-password',limit(5),async (req,res) => {
+  const email = normalizeEmail(req.body.email)
+  if (!validateEmail(email)) return res.status(400).render('recover',{reset:false,values:{email},errors:{email:'Adresse invalide.'}})
+  await codes.requestCode(email)
+  res.redirect(303,'/forgot-password?info=code-requested')
+})
+router.get('/reset-password',(req,res) => res.render('recover',{reset:true}))
+router.post('/reset-password',limit(30),async (req,res) => {
+  const {code,newPassword} = req.body
+  const email = normalizeEmail(req.body.email)
+  const errors = passwordErrors(req.body)
+  const fail = () => res.status(400).render('recover',{reset:true,errors,values:{email}})
+  const invalid = 'Code invalide ou expiré.'
+  if (!validateEmail(email)) errors.email = 'Adresse invalide.'
+  if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) errors.code = invalid
+  if (Object.keys(errors).length) return fail()
+  const hash = await argon.hash(newPassword,{type:argon.argon2id})
+  const ok = await transaction(async client => {
+    const {id,row} = await codes.lock(client,email)
+    if (!row) return false
+    if (codes.decrypt(row) !== code) {
+      await client.query('UPDATE password_reset_codes SET attempts=attempts+1 WHERE user_id=$1',[id])
+      return false
+    }
+    await replace(client,id,hash)
+    return true
+  })
+  if (!ok) {
+    errors.code = invalid
+    return fail()
+  }
+  res.redirect(303,'/login?info=reset')
+})
 module.exports = router
