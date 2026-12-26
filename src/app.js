@@ -5,13 +5,14 @@ app.disable('x-powered-by')
 app.set('view engine', 'ejs')
 app.set('views', path.resolve(__dirname, '../views'))
 app.use(express.static(path.resolve(__dirname, '../public')))
-app.use(express.urlencoded({extended:false, limit:'16kb'}))
 app.locals.user = null
 app.locals.csrf = ''
 app.locals.notice = ''
 app.locals.errors = {}
 app.locals.values = {}
 app.use((req,res,next) => { res.set('Cache-Control','no-store'); next() })
+app.post("/api/counter/reset-code",...require("./routes/counter"))
+app.use(express.urlencoded({extended:false,limit:"16kb"}))
 app.use(require('cookie-parser')())
 app.use(require('./services/session').load)
 const {requireAuth} = require('./services/access')
