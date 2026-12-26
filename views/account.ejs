@@ -1,0 +1,6 @@
+<%- include('header',{title:'Mon compte'}) %>
+<p><%= user.first_name %> <%= user.last_name %></p>
+<p><%= user.email %></p>
+<p>Compte créé le <%= user.created_at.toLocaleDateString('fr-FR') %></p>
+<a href="/change-password">Modifier mon mot de passe</a>
+<%- include('footer') %>

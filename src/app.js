@@ -20,4 +20,5 @@ app.use(require('./services/csrf').csrf)
 app.use(require('./routes/auth'))
 app.get('/register', (req,res) => res.render('register'))
 app.get('/', (req,res) => res.render('home'))
+app.get("/account", (req,res) => res.render("account", {notice:req.query.info === "password-changed" ? "Mot de passe modifié." : ""}))
 module.exports = app
