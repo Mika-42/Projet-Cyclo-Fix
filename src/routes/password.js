@@ -1,15 +1,15 @@
 const router = require('express').Router()
 const passwords = require('../services/password')
 const {pool,transaction} = require('../db')
-const sessions = require('../db/sessions')
+const sessions = require('../services/session')
 const records = require('../db/codes')
 const {passwordErrors} = require('../services/validation')
 
 async function replace(client,id,hash,keep = null) {
   await client.query('UPDATE users SET password_hash=$2 WHERE id=$1',[id,hash])
   await records.remove(id,client)
-  if (keep) await sessions.removeOthers(id,keep,client)
-  else await sessions.removeAll(id,client)
+  if (keep) await sessions.revokeOthers(id,keep,client)
+  else await sessions.revokeAll(id,client)
 }
 
 router.post('/change-password',async (req,res) => {
@@ -29,9 +29,9 @@ router.post('/change-password',async (req,res) => {
   const changed = await transaction(async client => {
     const locked = await client.query('SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[id,user.password_hash])
     if (!locked.rowCount) return false
-    const session = await client.query('SELECT 1 FROM sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp() FOR UPDATE',[id,req.tokenHash])
+    const session = await client.query('SELECT 1 FROM sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp() FOR UPDATE',[id,req.sessionTokenHash])
     if (!session.rowCount) return false
-    await replace(client,id,hash,req.tokenHash)
+    await replace(client,id,hash,req.sessionTokenHash)
     return true
   })
   if (!changed) return res.redirect(303,'/login')

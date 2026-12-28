@@ -12,7 +12,7 @@ router.post('/register',async (req,res) => {
     const user = await client.query(
       'INSERT INTO users(first_name,last_name,email,password_hash) VALUES ($1,$2,$3,$4) ON CONFLICT(email) DO NOTHING RETURNING id',
       [values.firstName,values.lastName,values.email,hash])
-    if (user.rowCount) return session.create(client,user.rows[0].id,req.tokenHash)
+    if (user.rowCount) return session.create(client,user.rows[0].id,req.sessionTokenHash)
   })
   if (!token) return res.status(409).render('register',{values,errors:{email:'Un compte existe déjà avec cet email.'}})
   session.connect(res,token,'/account')
@@ -38,13 +38,13 @@ router.post('/login',rateLimit({windowMs:900000,limit:20,message:'Trop de tentat
   if (!await passwords.verify(user?.password_hash,password) || !user) return fail(401)
   const token = await transaction(async client => {
     const locked = await client.query('SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[user.id,user.password_hash])
-    if (locked.rowCount) return session.create(client,user.id,req.tokenHash)
+    if (locked.rowCount) return session.create(client,user.id,req.sessionTokenHash)
   })
   if (!token) return fail(401)
   session.connect(res,token,destination(returnTo))
 })
 router.post('/logout',async (req,res) => {
-  if (req.tokenHash) await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.tokenHash])
+  if (req.sessionTokenHash) await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.sessionTokenHash])
   res.clearCookie('sid',options)
   res.redirect(303,'/login?info=logout')
 })

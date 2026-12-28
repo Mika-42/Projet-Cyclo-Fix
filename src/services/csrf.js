@@ -9,7 +9,7 @@ function csrf(req,res,next) {
     res.cookie('browser',nonce,options)
   }
   const token = crypto.createHmac('sha256',secret)
-    .update(JSON.stringify([nonce,req.cookies.sid || ''])).digest('hex')
+    .update(JSON.stringify([nonce,req.sessionTokenHash || ''])).digest('hex')
   res.locals.csrf = token
   if (req.method === 'POST' && req.body?._csrf !== token) return res.status(403).send('Formulaire expiré.')
   next()
