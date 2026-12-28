@@ -1,5 +1,6 @@
 const router = require('express').Router()
 const passwords = require('../services/password')
+const {timingSafeEqual} = require('node:crypto')
 const {pool,transaction} = require('../db')
 const sessions = require('../services/session')
 const records = require('../db/codes')
@@ -67,17 +68,18 @@ router.post('/reset-password',limit(30),async (req,res) => {
   const ok = await transaction(async client => {
     const {id,row} = await codes.lock(client,email)
     if (!row) return false
-    if (codes.decrypt(row) !== code) {
+    if (!timingSafeEqual(Buffer.from(codes.decrypt(row)),Buffer.from(code))) {
       await records.fail(id,client)
       return false
     }
     await replace(client,id,hash)
-    return true
+    return id
   })
   if (!ok) {
     errors.code = invalid
     return fail()
   }
-  res.redirect(303,'/login?info=reset')
+  if (req.user?.id === ok) sessions.clearCookie(res)
+  res.redirect(303,'/login?info=password-reset')
 })
 module.exports = router

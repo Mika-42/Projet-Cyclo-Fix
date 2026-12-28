@@ -12,7 +12,7 @@ async function lock(id,db) {
 }
 const replace = (id,encrypted,nonce,tag,db) => db.query(`
   INSERT INTO password_reset_codes(user_id,code_ciphertext,code_nonce,code_tag,created_at,expires_at,attempts)
-  SELECT $1::integer,$2,$3,$4,clock_timestamp(),clock_timestamp()+interval '15 minutes',0 WHERE $1::integer IS NOT NULL
+  SELECT $1::integer,$2,$3,$4,statement_timestamp(),statement_timestamp()+interval '15 minutes',0 WHERE $1::integer IS NOT NULL
   ON CONFLICT(user_id) DO UPDATE SET code_ciphertext=excluded.code_ciphertext,
     code_nonce=excluded.code_nonce,code_tag=excluded.code_tag,created_at=excluded.created_at,
     expires_at=excluded.expires_at,attempts=0`,[id,encrypted,nonce,tag])

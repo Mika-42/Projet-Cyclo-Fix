@@ -44,7 +44,7 @@ form('/login','email password','/account ou /change-password','Session ouverte, 
 form('/logout','','/login?info=logout','Vous êtes déconnecté (cookie sid supprimé)',[])
 form('/change-password','currentPassword newPassword confirmPassword','/account?info=password-changed ou /login','Mot de passe modifié. Session actuelle conservée, autres révoquées. Sans session, retour à la connexion.',[400])
 form('/forgot-password','email','/forgot-password?info=code-requested','Si un compte existe avec cet email, un code a été créé. Appelez-nous au 03 84 00 00 00.',[400,429])
-form('/reset-password','email code newPassword confirmPassword','/login?info=reset','Mot de passe changé, connectez-vous.',[400,429])
+form('/reset-password','email code newPassword confirmPassword','/login?info=password-reset','Mot de passe changé, connectez-vous.',[400,429])
 const error = description => ({description,content:{'application/json':{schema:{type:'object',properties:{error:{type:'string'}}}}}})
 paths['/api/counter/reset-code'] = {post:{
   tags:['Comptoir'],summary:'Lire le code actif sans le consommer (15 minutes, cinq erreurs maximum)',
