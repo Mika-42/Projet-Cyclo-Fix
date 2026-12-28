@@ -34,3 +34,6 @@ test('Page de connexion : destinations et messages autorisés',async () => {
   const page = await request(app).get('/login?info=message-non-autorise').expect(200)
   require('node:assert/strict').ok(!page.text.includes('message-non-autorise'))
 })
+test('La déconnexion ne peut pas être effectuée par GET',async () => {
+  await request(app).get('/logout').expect(404)
+})

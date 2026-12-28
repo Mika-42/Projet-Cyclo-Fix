@@ -20,7 +20,6 @@ router.post('/register',async (req,res) => {
 
 const {destination} = require('../services/access')
 const {normalizeEmail,validateEmail} = require('../services/validation')
-const {options} = require('../services/csrf')
 const {rateLimit} = require('express-rate-limit')
 router.get('/login',(req,res) => {
   const notice = req.query.info === 'logout' ? 'Vous êtes déconnecté' :
@@ -41,8 +40,8 @@ router.post('/login',rateLimit({windowMs:900000,limit:20,message:'Trop de tentat
   session.connect(res,token,destination(returnTo))
 })
 router.post('/logout',async (req,res) => {
-  if (req.sessionTokenHash) await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.sessionTokenHash])
-  res.clearCookie('sid',options)
+  await session.revokeCurrent(req.sessionTokenHash)
+  session.clearCookie(res)
   res.redirect(303,'/login?info=logout')
 })
 module.exports = router
