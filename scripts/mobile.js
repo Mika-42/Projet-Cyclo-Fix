@@ -36,11 +36,14 @@ async function run() {
     await page.fill('#email',email)
     await page.click('main button')
     await page.waitForURL(base+'/forgot-password?info=code-requested')
-    await page.goto(base+'/api-docs/')
     const operation = page.locator('.opblock').filter({hasText:'/api/counter/reset-code'})
-    await operation.locator('.opblock-summary').click()
-    await operation.getByRole('button',{name:'Try it out'}).click()
-    await operation.locator('textarea').fill(JSON.stringify({email}))
+    async function openDocs() {
+      await page.goto(base+'/api-docs/')
+      await operation.locator('.opblock-summary').click()
+      await operation.getByRole('button',{name:'Try it out'}).click()
+      await operation.locator('textarea').fill(JSON.stringify({email}))
+    }
+    await openDocs()
     async function execute(expected) {
       const response = page.waitForResponse(r=>r.url()===base+'/api/counter/reset-code' && r.request().method()==='POST')
       await operation.getByRole('button',{name:'Execute'}).click()
@@ -54,14 +57,18 @@ async function run() {
       await operation.locator('.authorization__btn').click()
       const dialog = page.locator('.dialog-ux')
       const section = dialog.locator('.auth-container').filter({hasText:'counterKey'})
-      const logout = dialog.getByRole('button',{name:'Logout',exact:true})
-      if (await logout.count()) await logout.click()
       await section.locator('input').fill(value)
-      await dialog.getByRole('button',{name:'Authorize',exact:true}).click()
-      await dialog.getByRole('button',{name:'Close',exact:true}).click()
+      try {
+        await dialog.locator('button.authorize').click({timeout:5000})
+        await dialog.locator('button.btn-done, button.close-modal').first().click({timeout:5000})
+      } catch (error) {
+        console.log('Boutons Swagger :',await dialog.locator('button').evaluateAll(buttons=>buttons.map(b=>({label:b.textContent.trim(),className:b.className,aria:b.getAttribute('aria-label')}))))
+        throw error
+      }
     }
     await authorize('not-the-key')
     await execute(401)
+    await openDocs()
     await authorize(key)
     const active = await execute(200)
     assert.match(active.code,/^[0-9]{6}$/)
