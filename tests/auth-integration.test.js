@@ -14,7 +14,10 @@ test('Inscription concurrente, connexion, CSRF, expiration et déconnexion', {sk
   t.after(async () => {await pool.query('DELETE FROM users WHERE email=$1',[email]);await pool.end()})
   const a = request.agent(app), b = request.agent(app)
   const csrf = async (agent,path) => (await agent.get(path).expect(200)).text.match(/name="_csrf" value="([^"]+)"/)[1]
-  const send = async (agent,path,data,source=path) => agent.post(path).type('form').send({...data,_csrf:await csrf(agent,source)})
+  const send = async (agent,path,data,source=path) => {
+    const _csrf = await csrf(agent,source)
+    return agent.post(path).type('form').send({...data,_csrf})
+  }
   await a.get('/').expect(200)
   await a.get('/change-password').expect(302).expect('location','/login?returnTo=%2Fchange-password')
   for (const data of [{...input,firstName:''},{...input,password:'1234',confirmPassword:'1234'},{...input,password:'abcdefghij',confirmPassword:'abcdefghij'},{...input,confirmPassword:'Different123'}]) {
