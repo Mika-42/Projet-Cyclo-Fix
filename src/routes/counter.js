@@ -1,6 +1,6 @@
 const express = require('express')
 const crypto = require('node:crypto')
-const {rateLimit} = require('express-rate-limit')
+const {limit} = require('../services/limits')
 const records = require('../db/codes')
 const {normalizeEmail,validateEmail} = require('../services/validation')
 const {decrypt} = require('../services/codes')
@@ -11,7 +11,6 @@ function authorize(req,res,next) {
     return res.status(401).json({error:'Accès refusé.'})
   next()
 }
-const limit = rateLimit({limit:60,windowMs:900000,message:{error:'Trop de tentatives.'}})
 async function read(req,res) {
   const email = normalizeEmail(req.body?.email)
   if (!validateEmail(email)) return res.status(400).json({error:'Adresse invalide.'})
@@ -19,4 +18,4 @@ async function read(req,res) {
   if (!row) return res.status(404).json({error:'Aucun code actif.'})
   res.json({code:decrypt(row),expiresAt:row.expires_at.toISOString()})
 }
-module.exports = [limit,authorize,express.json({limit:'4kb'}),read]
+module.exports = [limit('COUNTER',true),authorize,express.json({limit:'4kb'}),read]

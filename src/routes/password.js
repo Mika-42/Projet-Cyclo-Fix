@@ -41,21 +41,20 @@ router.post('/change-password',async (req,res) => {
 
 const codes = require('../services/codes')
 const {normalizeEmail,validateEmail} = require('../services/validation')
-const {rateLimit} = require('express-rate-limit')
-const limit = n => rateLimit({windowMs:900000,limit:n,message:'Trop de tentatives.'})
+const {limit} = require('../services/limits')
 router.get('/forgot-password',(req,res) => {
   const notice = req.query.info === 'code-requested' ?
     'Si un compte existe avec cet email, un code a été créé. Appelez-nous au 03 84 00 00 00.' : ''
   res.render('recover',{notice,reset:false})
 })
-router.post('/forgot-password',limit(5),async (req,res) => {
+router.post('/forgot-password',limit('FORGOT'),async (req,res) => {
   const email = normalizeEmail(req.body.email)
   if (!validateEmail(email)) return res.status(400).render('recover',{reset:false,values:{email},errors:{email:'Adresse invalide.'}})
   await codes.requestCode(email)
   res.redirect(303,'/forgot-password?info=code-requested')
 })
 router.get('/reset-password',(req,res) => res.render('recover',{reset:true}))
-router.post('/reset-password',limit(30),async (req,res) => {
+router.post('/reset-password',limit('RESET'),async (req,res) => {
   const {code,newPassword} = req.body
   const email = normalizeEmail(req.body.email)
   const errors = passwordErrors(req.body)

@@ -20,13 +20,13 @@ router.post('/register',async (req,res) => {
 
 const {destination} = require('../services/access')
 const {normalizeEmail,validateEmail} = require('../services/validation')
-const {rateLimit} = require('express-rate-limit')
+const {limit} = require('../services/limits')
 router.get('/login',(req,res) => {
   const notice = req.query.info === 'logout' ? 'Vous êtes déconnecté' :
     ['password-reset','reset'].includes(req.query.info) ? 'Mot de passe changé, connectez-vous.' : ''
   res.render('login',{notice,returnTo:destination(req.query.returnTo)})
 })
-router.post('/login',rateLimit({windowMs:900000,limit:20,message:'Trop de tentatives.'}),async (req,res) => {
+router.post('/login',limit('LOGIN'),async (req,res) => {
   const {email,password,returnTo} = req.body
   const values = {email:normalizeEmail(email)}
   function fail(status) {
