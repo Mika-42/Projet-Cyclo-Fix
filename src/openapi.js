@@ -12,8 +12,8 @@ const privatePages = ['/account','/change-password']
 for (const [path,summary] of Object.entries(names)) {
   const tags = [privatePages.includes(path)?'Espace client':'Public']
   paths[path] = {}
-  if (path !== '/logout') paths[path].get = {tags,summary,responses:{
-    200:{description:'Page HTML EJS'},
+  if (path !== '/logout') paths[path].get = {tags,summary,...(privatePages.includes(path)?{security:[{clientSession:[]}]}:{}),responses:{
+    200:{description:path==='/account'?'Page HTML EJS : prénom, nom, adresse et date de création du compte connecté.':path==='/change-password'?'Formulaire HTML EJS avec jeton CSRF (session requise).':'Page HTML EJS'},
     ...(privatePages.includes(path)?{302:{description:'Connexion requise, retour interne uniquement.'}}:{})
   }}
 }
@@ -35,6 +35,7 @@ function form(path,fields,location,details,statuses) {
   for (const status of [403,...statuses]) responses[status] = {description:messages[status]}
   paths[path].post = {
     tags:[privatePages.includes(path)?'Espace client':'Public'],summary:names[path],
+    ...(privatePages.includes(path)?{security:[{clientSession:[]}]}:{}),
     requestBody:{required:true,content:{'application/x-www-form-urlencoded':{schema:{type:'object',properties,required}}}},
     responses
   }
@@ -45,14 +46,15 @@ form('/logout','','/login?info=logout','Vous êtes déconnecté (cookie sid supp
 form('/change-password','currentPassword newPassword confirmPassword','/account?info=password-changed ou /login','Mot de passe modifié. Session actuelle conservée, autres révoquées. Sans session, retour à la connexion.',[400])
 form('/forgot-password','email','/forgot-password?info=code-requested','Si un compte existe avec cet email, un code a été créé. Appelez-nous au 03 84 00 00 00.',[400,429])
 form('/reset-password','email code newPassword confirmPassword','/login?info=password-reset','Mot de passe changé, connectez-vous.',[400,429])
-const error = description => ({description,content:{'application/json':{schema:{type:'object',properties:{error:{type:'string'}}}}}})
+const cache = {'Cache-Control':{schema:{type:'string',example:'no-store'}}}
+const error = description => ({description,headers:cache,content:{'application/json':{schema:{type:'object',properties:{error:{type:'string'}}}}}})
 paths['/api/counter/reset-code'] = {post:{
   tags:['Comptoir'],summary:'Lire le code actif sans le consommer (15 minutes, cinq erreurs maximum)',
-  security:[{Counter:[]}],
+  security:[{counterKey:[]}],
   requestBody:{required:true,content:{'application/json':{schema:{type:'object',required:['email'],properties:{email:{type:'string',format:'email',maxLength:254}}}}}},
   responses:{
-    200:{description:'Code actif',content:{'application/json':{schema:{type:'object',properties:{
-      code:{type:'string',pattern:'^[0-9]{6}$'},expiresAt:{type:'string',format:'date-time'}
+    200:{description:'Code actif',headers:cache,content:{'application/json':{schema:{type:'object',properties:{
+      code:{type:'string',pattern:'^[0-9]{6}$',example:'000123'},expiresAt:{type:'string',format:'date-time',example:'2026-01-01T10:15:00.000Z'}
     }}}}},
     400:error('Adresse invalide'),401:error('Clé absente ou incorrecte'),404:error('Aucun code actif'),429:error('Trop de tentatives')
   }
@@ -61,5 +63,5 @@ module.exports = {
   openapi:'3.0.3',paths,
   info:{title:'Cyclo’Fix',version:'1.0.0',description:
     'Utilisez les pages HTML pour les formulaires. Reprenez le champ caché _csrf du GET avec les mêmes cookies browser et sid (session de deux heures). Le jeton change avec la session. Pour le comptoir, utilisez Authorize puis Try it out avec une adresse ayant demandé un code.'},
-  components:{securitySchemes:{Counter:{type:'apiKey',in:'header',name:'X-Counter-Key'}}}
+  components:{securitySchemes:{counterKey:{type:'apiKey',in:'header',name:'X-Counter-Key'},clientSession:{type:'apiKey',in:'cookie',name:'sid',description:'Cookie opaque HttpOnly, maximum 2 h. Les POST HTML requièrent aussi le champ _csrf.'}}}
 }

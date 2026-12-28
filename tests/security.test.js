@@ -41,3 +41,13 @@ test('Formulaires de récupération accessibles et sans secrets',async () => {
   await request(app).get('/forgot-password?info=code-requested').expect(/Si un compte existe avec cet email, un code a été créé\. Appelez-nous au 03 84 00 00 00\./)
   await request(app).get('/reset-password').expect(/inputmode="numeric" pattern="\[0-9\]\{6\}"/)
 })
+test('Contrat JSON OpenAPI des routes privées et du comptoir',async () => {
+  const assert = require('node:assert/strict')
+  const {body} = await request(app).get('/api-docs/openapi.json').expect(200)
+  assert.equal(body.components.securitySchemes.counterKey.name,'X-Counter-Key')
+  assert.equal(body.components.securitySchemes.clientSession.name,'sid')
+  assert.deepEqual(body.paths['/account'].get.security,[{clientSession:[]}])
+  assert.deepEqual(body.paths['/change-password'].post.security,[{clientSession:[]}])
+  assert.deepEqual(body.paths[api].post.security,[{counterKey:[]}])
+  for (const status of [200,400,401,404,429]) assert.ok(body.paths[api].post.responses[status])
+})
