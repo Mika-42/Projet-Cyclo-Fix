@@ -1,5 +1,5 @@
 const router = require('express').Router()
-const argon = require('argon2')
+const passwords = require('../services/password')
 const {pool,transaction} = require('../db')
 const sessions = require('../db/sessions')
 const records = require('../db/codes')
@@ -21,11 +21,11 @@ router.post('/change-password',async (req,res) => {
     errors.currentPassword = 'Saisissez le mot de passe actuel.'
   if (Object.keys(errors).length) return fail()
   const {rows:[user]} = await pool.query('SELECT password_hash FROM users WHERE id=$1',[id])
-  if (!user || !await argon.verify(user.password_hash,currentPassword)) {
+  if (!user || !await passwords.verify(user.password_hash,currentPassword)) {
     errors.currentPassword = 'Mot de passe actuel incorrect.'
     return fail()
   }
-  const hash = await argon.hash(newPassword,{type:argon.argon2id})
+  const hash = await passwords.hash(newPassword)
   const changed = await transaction(async client => {
     const locked = await client.query('SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[id,user.password_hash])
     if (!locked.rowCount) return false
@@ -63,7 +63,7 @@ router.post('/reset-password',limit(30),async (req,res) => {
   if (!validateEmail(email)) errors.email = 'Adresse invalide.'
   if (typeof code !== 'string' || !/^[0-9]{6}$/.test(code)) errors.code = invalid
   if (Object.keys(errors).length) return fail()
-  const hash = await argon.hash(newPassword,{type:argon.argon2id})
+  const hash = await passwords.hash(newPassword)
   const ok = await transaction(async client => {
     const {id,row} = await codes.lock(client,email)
     if (!row) return false
