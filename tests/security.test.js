@@ -37,3 +37,7 @@ test('Page de connexion : destinations et messages autorisés',async () => {
 test('La déconnexion ne peut pas être effectuée par GET',async () => {
   await request(app).get('/logout').expect(404)
 })
+test('Formulaires de récupération accessibles et sans secrets',async () => {
+  await request(app).get('/forgot-password?info=code-requested').expect(/Si un compte existe avec cet email, un code a été créé\. Appelez-nous au 03 84 00 00 00\./)
+  await request(app).get('/reset-password').expect(/inputmode="numeric" pattern="\[0-9\]\{6\}"/)
+})
