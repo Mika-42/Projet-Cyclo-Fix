@@ -18,3 +18,12 @@ test('Autorisation du comptoir avant analyse JSON',async () => {
   await request(app).post(api).set('X-Counter-Key',key).type('json').send('{').expect(400,{error:'Requête invalide'})
   await request(app).post(api).set('X-Counter-Key',key).send({email:[]}).expect(400)
 })
+test('Jeton CSRF modifié et issu d’un autre navigateur',async () => {
+  const a = request.agent(app), b = request.agent(app)
+  const page = await a.get('/register').expect(200)
+  const token = page.text.match(/name="_csrf" value="([^"]+)"/)[1]
+  await b.get('/register').expect(200)
+  await b.post('/register').type('form').send({_csrf:token}).expect(403)
+  await a.post('/register').type('form').send({_csrf:'0'.repeat(64)}).expect(403)
+  await a.post('/register').type('form').send({_csrf:token}).expect(400)
+})
