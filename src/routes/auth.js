@@ -36,10 +36,7 @@ router.post('/login',rateLimit({windowMs:900000,limit:20,message:'Trop de tentat
   if (!validateEmail(email) || typeof password !== 'string' || !password || password.length>256) return fail(400)
   const {rows:[user]} = await pool.query('SELECT id,password_hash FROM users WHERE email=$1',[values.email])
   if (!await passwords.verify(user?.password_hash,password) || !user) return fail(401)
-  const token = await transaction(async client => {
-    const locked = await client.query('SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[user.id,user.password_hash])
-    if (locked.rowCount) return session.create(client,user.id,req.sessionTokenHash)
-  })
+  const token = await session.createIfUnchanged(user,req.sessionTokenHash)
   if (!token) return fail(401)
   session.connect(res,token,destination(returnTo))
 })

@@ -21,6 +21,11 @@ test('Sessions PostgreSQL : persistance, expiration, révocations et cascade', {
   assert.equal(await sessions.find(c),null)
   await sessions.removeAll(id)
   assert.equal(await sessions.find(a),null)
+  // Simule une vérification terminée avant un changement concurrent de l'empreinte.
+  const snapshot = {id,password_hash:'fixture'}
+  await pool.query("UPDATE users SET password_hash='nouvelle-empreinte' WHERE id=$1",[id])
+  assert.equal(await require('../src/services/session').createIfUnchanged(snapshot,null),undefined)
+  assert.equal((await pool.query('SELECT 1 FROM sessions WHERE user_id=$1',[id])).rowCount,0)
   await sessions.create(id,a)
   await pool.query('DELETE FROM users WHERE id=$1',[id])
   assert.equal((await pool.query('SELECT 1 FROM sessions WHERE token_hash=$1',[a])).rowCount,0)
