@@ -13,6 +13,6 @@ async function migrate() {
 }
 if (require.main === module) {
   if (!process.env.DATABASE_URL) throw Error('DATABASE_URL requise')
-  migrate().finally(() => pool.end())
+  migrate().catch(() => {console.error('Migration PostgreSQL impossible.');process.exitCode = 1}).finally(() => pool.end())
 }
 module.exports = migrate
