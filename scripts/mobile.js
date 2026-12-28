@@ -2,8 +2,8 @@ const {chromium} = require('playwright-core')
 const crypto = require('node:crypto')
 const assert = require('node:assert/strict')
 async function run() {
-  assert.ok(process.env.DATABASE_URL_TEST && process.env.DATABASE_URL_TEST !== process.env.DATABASE_URL)
-  process.env.DATABASE_URL = process.env.DATABASE_URL_TEST
+  process.env.DATABASE_URL = require('../src/config').testDatabase()
+  process.env.NODE_ENV = 'test'
   const app = require('../src/app')
   const {pool} = require('../src/db')
   await require('../src/db/migrate')()

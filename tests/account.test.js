@@ -3,8 +3,8 @@ const assert = require('node:assert/strict')
 const crypto = require('node:crypto')
 const request = require('supertest')
 test('Compte, sessions concurrentes, comptoir et récupération', {skip:!process.env.DATABASE_URL_TEST},async t => {
-  assert.notEqual(process.env.DATABASE_URL_TEST,process.env.DATABASE_URL)
-  process.env.DATABASE_URL = process.env.DATABASE_URL_TEST
+  process.env.DATABASE_URL = require('../src/config').testDatabase()
+  process.env.NODE_ENV = 'test'
   const key = process.env.COUNTER_KEY = crypto.randomBytes(32).toString('hex')
   process.env.RESET_CODE_KEY = crypto.randomBytes(32).toString('base64')
   const app = require('../src/app')

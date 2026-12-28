@@ -1,6 +1,19 @@
-for (const name of ['DATABASE_URL','CSRF_SECRET','COUNTER_KEY']) {
-  if (!process.env[name] || (name !== 'DATABASE_URL' && process.env[name].length < 32))
-    throw Error('Configuration invalide : '+name)
+const {validateStartup} = require('./config')
+const {pool} = require('./db')
+async function start() {
+  const {port} = validateStartup()
+  await pool.query('SELECT 1')
+  const server = require('./app').listen(port)
+  server.on('error', () => {
+    console.error('Impossible de démarrer le serveur.')
+    pool.end().finally(() => {process.exitCode = 1})
+  })
+  const stop = () => server.close(() => pool.end())
+  process.once('SIGINT',stop)
+  process.once('SIGTERM',stop)
 }
-require('./services/codes').key()
-require('./app').listen(Number(process.env.PORT || 3000))
+start().catch(async error => {
+  console.error(error.message.startsWith('Configuration invalide :') ? error.message : 'Connexion PostgreSQL indisponible.')
+  await pool.end()
+  process.exitCode = 1
+})

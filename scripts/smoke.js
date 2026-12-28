@@ -6,7 +6,7 @@ const {once} = require('node:events')
 const sleep = require('node:timers/promises').setTimeout
 const base = 'http://127.0.0.1:3081'
 const secret = () => randomBytes(32).toString('base64')
-const env = {...process.env,NODE_ENV:'test',PORT:'3081',DATABASE_URL:process.env.DATABASE_URL_TEST,
+const env = {...process.env,NODE_ENV:'test',PORT:'3081',DATABASE_URL:require('../src/config').testDatabase(),
   COUNTER_KEY:secret(),CSRF_SECRET:secret(),RESET_CODE_KEY:secret()}
 async function withServer(work) {
   const child = spawn(process.execPath,['src/server.js'],{env,stdio:'inherit'})
