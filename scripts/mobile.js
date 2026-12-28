@@ -51,13 +51,13 @@ async function run() {
     }
     await execute(401)
     const authorize = async value => {
-      await page.locator('.auth-wrapper').getByRole('button',{name:'Authorize'}).click()
+      await operation.locator('.authorization__btn').click()
       const dialog = page.locator('.dialog-ux')
       const section = dialog.locator('.auth-container').filter({hasText:'counterKey'})
-      const logout = section.getByRole('button',{name:'Logout'})
+      const logout = dialog.getByRole('button',{name:'Logout',exact:true})
       if (await logout.count()) await logout.click()
       await section.locator('input').fill(value)
-      await section.getByRole('button',{name:'Authorize'}).click()
+      await dialog.getByRole('button',{name:'Authorize',exact:true}).click()
       await dialog.getByRole('button',{name:'Close',exact:true}).click()
     }
     await authorize('not-the-key')
