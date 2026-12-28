@@ -24,7 +24,7 @@ const {options} = require('../services/csrf')
 const {rateLimit} = require('express-rate-limit')
 router.get('/login',(req,res) => {
   const notice = req.query.info === 'logout' ? 'Vous êtes déconnecté' :
-    req.query.info === 'reset' ? 'Mot de passe changé, connectez-vous.' : ''
+    ['password-reset','reset'].includes(req.query.info) ? 'Mot de passe changé, connectez-vous.' : ''
   res.render('login',{notice,returnTo:destination(req.query.returnTo)})
 })
 router.post('/login',rateLimit({windowMs:900000,limit:20,message:'Trop de tentatives.'}),async (req,res) => {

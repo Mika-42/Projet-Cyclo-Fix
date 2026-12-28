@@ -27,3 +27,10 @@ test('Jeton CSRF modifié et issu d’un autre navigateur',async () => {
   await a.post('/register').type('form').send({_csrf:'0'.repeat(64)}).expect(403)
   await a.post('/register').type('form').send({_csrf:token}).expect(400)
 })
+test('Page de connexion : destinations et messages autorisés',async () => {
+  await request(app).get('/login?returnTo=%2Fchange-password').expect(/value="\/change-password"/)
+  await request(app).get('/login?info=logout').expect(/Vous êtes déconnecté/)
+  await request(app).get('/login?info=password-reset').expect(/Mot de passe changé, connectez-vous\./)
+  const page = await request(app).get('/login?info=message-non-autorise').expect(200)
+  require('node:assert/strict').ok(!page.text.includes('message-non-autorise'))
+})
