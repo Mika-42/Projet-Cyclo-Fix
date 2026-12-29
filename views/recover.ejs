@@ -1,0 +1,11 @@
+<%- include('header',{title:reset?'Réinitialiser le mot de passe':'Mot de passe oublié'}) %>
+<form method="post" action="<%= reset?'/reset-password':'/forgot-password' %>">
+<%- include('csrf') %>
+<%- include('field',{key:'email',label:'Adresse électronique',type:'email',auto:'email'}) %>
+<% if (reset) { %>
+<%- include('field',{key:'code',label:'Code à six chiffres',type:'text',auto:'one-time-code'}) %>
+<%- include('new-password',{key:'newPassword'}) %>
+<% } %>
+<button><%= reset?'Modifier le mot de passe':'Demander un code' %></button></form>
+<% if (!reset) { %><a href="/reset-password">Saisir mon code</a><% } %>
+<%- include('footer') %>
