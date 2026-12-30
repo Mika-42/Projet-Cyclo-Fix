@@ -1,8 +1,9 @@
 const crypto = require('node:crypto')
-const options = {httpOnly:true, sameSite:'lax', secure:process.env.NODE_ENV === 'production', path:'/'}
+const {csrfSecret,isProduction} = require('../config')
+const options = {httpOnly:true, sameSite:'lax', secure:isProduction(), path:'/'}
 const ephemeral = crypto.randomBytes(32)
 function csrf(req,res,next) {
-  const secret = process.env.CSRF_SECRET || ephemeral
+  const secret = csrfSecret() || ephemeral
   let nonce = req.cookies.browser
   if (!nonce) {
     nonce = crypto.randomBytes(32).toString('hex')

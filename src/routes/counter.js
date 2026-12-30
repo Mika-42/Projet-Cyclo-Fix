@@ -2,11 +2,12 @@ const express = require('express')
 const crypto = require('node:crypto')
 const {rateLimit} = require('express-rate-limit')
 const {pool} = require('../db')
+const {counterKey} = require('../config')
 const {normalizeEmail,validateEmail} = require('../services/validation')
 const {decrypt} = require('../services/codes')
 const digest = key => crypto.createHash('sha256').update(key).digest()
 function authorize(req,res,next) {
-  const expected = process.env.COUNTER_KEY
+  const expected = counterKey()
   if (!expected || !crypto.timingSafeEqual(digest(req.get('X-Counter-Key') || ''),digest(expected)))
     return res.status(401).json({error:'Accès refusé.'})
   next()

@@ -2,6 +2,7 @@ const router = require('express').Router()
 const argon = require('argon2')
 const {pool,transaction} = require('../db')
 const session = require('../services/session')
+const sessions = require('../db/sessions')
 const {registration} = require('../services/validation')
 
 router.post('/register',async (req,res) => {
@@ -45,7 +46,7 @@ router.post('/login',rateLimit({windowMs:900000,limit:20,message:'Trop de tentat
   session.connect(res,token,destination(returnTo))
 })
 router.post('/logout',async (req,res) => {
-  if (req.tokenHash) await pool.query('DELETE FROM sessions WHERE token_hash=$1',[req.tokenHash])
+  if (req.tokenHash) await sessions.deleteSession(req.tokenHash)
   res.clearCookie('sid',options)
   res.redirect(303,'/login?info=logout')
 })

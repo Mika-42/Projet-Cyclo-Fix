@@ -2,11 +2,13 @@ const router = require('express').Router()
 const argon = require('argon2')
 const {pool,transaction} = require('../db')
 const {passwordErrors} = require('../services/validation')
+const sessions = require('../db/sessions')
 
 async function replace(client,id,hash,keep = null) {
   await client.query('UPDATE users SET password_hash=$2 WHERE id=$1',[id,hash])
   await client.query('DELETE FROM password_reset_codes WHERE user_id=$1',[id])
-  await client.query('DELETE FROM sessions WHERE user_id=$1 AND token_hash IS DISTINCT FROM $2',[id,keep])
+  if (keep) await sessions.deleteOtherSessions(id,keep,client)
+  else await sessions.deleteUserSessions(id,client)
 }
 
 router.post('/change-password',async (req,res) => {
@@ -26,8 +28,7 @@ router.post('/change-password',async (req,res) => {
   const changed = await transaction(async client => {
     const locked = await client.query('SELECT id FROM users WHERE id=$1 AND password_hash=$2 FOR UPDATE',[id,user.password_hash])
     if (!locked.rowCount) return false
-    const session = await client.query('SELECT 1 FROM sessions WHERE user_id=$1 AND token_hash=$2 AND expires_at>clock_timestamp() FOR UPDATE',[id,req.tokenHash])
-    if (!session.rowCount) return false
+    if (!await sessions.lockValidSession(id,req.tokenHash,client)) return false
     await replace(client,id,hash,req.tokenHash)
     return true
   })

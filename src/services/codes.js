@@ -1,12 +1,7 @@
 const crypto = require('node:crypto')
 const {transaction} = require('../db')
+const {resetCodeKey: key} = require('../config')
 
-function key() {
-  const raw = process.env.RESET_CODE_KEY || ''
-  const bytes = Buffer.from(raw,'base64')
-  if (bytes.length !== 32 || bytes.toString('base64') !== raw) throw Error('RESET_CODE_KEY invalide')
-  return bytes
-}
 function decrypt(row) {
   const cipher = crypto.createDecipheriv('aes-256-gcm',key(),row.code_nonce)
   cipher.setAAD(Buffer.from(String(row.user_id)))

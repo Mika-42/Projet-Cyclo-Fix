@@ -1,5 +1,6 @@
 const fs = require('node:fs/promises')
 const {pool, transaction} = require('./index')
+const {ConfigError} = require('../config')
 async function migrate() {
   const files = (await fs.readdir(__dirname)).filter(f => f.endsWith('.sql')).sort()
   await transaction(async client => {
@@ -12,7 +13,9 @@ async function migrate() {
   })
 }
 if (require.main === module) {
-  if (!process.env.DATABASE_URL) throw Error('DATABASE_URL requise')
-  migrate().finally(() => pool.end())
+  migrate().catch(error => {
+    console.error(error instanceof ConfigError ? error.message : 'Migration impossible (' + (error.code || 'erreur inconnue') + ')')
+    process.exitCode = 1
+  }).finally(() => pool.end())
 }
 module.exports = migrate
