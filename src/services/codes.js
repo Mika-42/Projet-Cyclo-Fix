@@ -8,6 +8,11 @@ function decrypt(row) {
   cipher.setAuthTag(row.code_tag)
   return Buffer.concat([cipher.update(row.code_ciphertext),cipher.final()]).toString()
 }
+// Comparaison à temps constant
+function matches(row,code) {
+  const expected = Buffer.from(decrypt(row)), given = Buffer.from(String(code))
+  return expected.length === given.length && crypto.timingSafeEqual(expected,given)
+}
 async function lock(client,email) {
   const {rows:[user]} = await client.query('SELECT id FROM users WHERE email=$1 FOR UPDATE',[email])
   const {rows:[row]} = await client.query(
@@ -32,4 +37,4 @@ async function requestCode(email) {
         expires_at=excluded.expires_at,attempts=0`,[id,encrypted,nonce,cipher.getAuthTag()])
   })
 }
-module.exports = {requestCode,lock,decrypt,key}
+module.exports = {requestCode,lock,decrypt,matches,key}

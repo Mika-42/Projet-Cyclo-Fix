@@ -57,6 +57,22 @@ function databaseUrl(env = process.env) {
   return isTest(env) ? env.DATABASE_URL_TEST : env.DATABASE_URL
 }
 
+// Limites par IP (CF-25) : valeurs par défaut, modifiables dans .env
+const limitNames = {
+  windowMs: ['RATE_LIMIT_WINDOW_MS', 900000], login: ['RATE_LIMIT_LOGIN', 20],
+  forgot: ['RATE_LIMIT_FORGOT', 5], reset: ['RATE_LIMIT_RESET', 30], counter: ['RATE_LIMIT_COUNTER', 60]
+}
+function rateLimits(env = process.env) {
+  const values = {}, problems = []
+  for (const [key, [name, fallback]] of Object.entries(limitNames)) {
+    values[key] = Number(env[name] || fallback)
+    if (!Number.isInteger(values[key]) || values[key] < 1 || values[key] > 2147483647)
+      problems.push(name + ' doit être un entier positif')
+  }
+  if (problems.length) throw new ConfigError(problems)
+  return values
+}
+
 // Validation complète, faite au démarrage du serveur
 function loadConfig(env = process.env) {
   const problems = databaseProblems(env)
@@ -71,8 +87,13 @@ function loadConfig(env = process.env) {
   } catch {
     problems.push('RESET_CODE_KEY doit être le Base64 de 32 octets')
   }
+  try {
+    rateLimits(env)
+  } catch (error) {
+    problems.push(error.message.replace('Configuration invalide : ', ''))
+  }
   if (problems.length) throw new ConfigError(problems)
   return Object.freeze({ port })
 }
 
-module.exports = { ConfigError, isProduction, isTest, csrfSecret, counterKey, resetCodeKey, databaseUrl, loadConfig }
+module.exports = { ConfigError, isProduction, isTest, csrfSecret, counterKey, resetCodeKey, rateLimits, databaseUrl, loadConfig }

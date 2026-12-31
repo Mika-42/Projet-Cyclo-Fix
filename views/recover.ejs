@@ -7,5 +7,12 @@
 <%- include('new-password',{key:'newPassword'}) %>
 <% } %>
 <button><%= reset?'Modifier le mot de passe':'Demander un code' %></button></form>
-<% if (!reset) { %><a href="/reset-password">Saisir mon code</a><% } %>
+<% if (reset) { %>
+<p>Le code vous est donné par téléphone au 03 84 00 00 00.</p>
+<p><a href="/forgot-password">Demander un nouveau code</a></p>
+<% } else { %>
+<p>Après votre demande, appelez l’atelier pour obtenir votre code.</p>
+<p><a href="/reset-password">Saisir mon code</a></p>
+<% } %>
+<p><a href="/login">Retour à la connexion</a></p>
 <%- include('footer') %>

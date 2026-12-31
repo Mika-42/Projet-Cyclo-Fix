@@ -1,6 +1,6 @@
 const express = require('express')
 const crypto = require('node:crypto')
-const {rateLimit} = require('express-rate-limit')
+const {limiter} = require('../services/limits')
 const {pool} = require('../db')
 const {counterKey} = require('../config')
 const {normalizeEmail,validateEmail} = require('../services/validation')
@@ -12,7 +12,7 @@ function authorize(req,res,next) {
     return res.status(401).json({error:'Accès refusé.'})
   next()
 }
-const limit = rateLimit({limit:60,windowMs:900000,message:{error:'Trop de tentatives.'}})
+const limit = limiter('counter')
 async function read(req,res) {
   const email = normalizeEmail(req.body?.email)
   if (!validateEmail(email)) return res.status(400).json({error:'Adresse invalide.'})
