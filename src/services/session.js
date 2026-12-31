@@ -1,26 +1,42 @@
 const crypto = require('node:crypto')
-const {pool} = require('../db')
+const sessions = require('../db/sessions')
 const {options} = require('./csrf')
+
 const digest = token => crypto.createHash('sha256').update(token).digest('hex')
-async function load(req,res,next) {
+const setCookie = (res, token) => res.cookie('sid', token, {...options, maxAge: 7200000})
+const clearCookie = res => res.clearCookie('sid', options)
+
+async function load(req, res, next) {
   const sid = req.cookies.sid
+  if (sid === undefined) return next()
   if (typeof sid === 'string' && /^[a-f0-9]{64}$/.test(sid)) {
-    req.tokenHash = digest(sid)
-    const result = await pool.query(
-      'SELECT id,first_name,last_name,email,u.created_at FROM users u JOIN sessions s ON u.id=s.user_id WHERE token_hash=$1 AND expires_at>now()',
-      [req.tokenHash])
-    req.user = res.locals.user = result.rows[0] || null
+    const hash = digest(sid)
+    const user = await sessions.findValidSession(hash)
+    if (user) {
+      req.sessionTokenHash = hash
+      req.user = res.locals.user = user
+      return next()
+    }
   }
+  // Cookie invalide ou expiré : visiteur anonyme. Retiré aussi de la demande,
+  // sinon le jeton CSRF de la page serait lié à un cookie que l'on efface.
+  clearCookie(res)
+  delete req.cookies.sid
   next()
 }
-async function create(client,id,previous) {
+async function create(client, id, previous) {
   const token = crypto.randomBytes(32).toString('hex')
-  if (previous) await client.query('DELETE FROM sessions WHERE token_hash=$1',[previous])
-  await client.query('INSERT INTO sessions(token_hash,user_id) VALUES ($1,$2)',[digest(token),id])
+  if (previous) await sessions.deleteSession(previous, client)
+  await sessions.createSession(id, digest(token), client)
   return token
 }
-function connect(res,token,destination) {
-  res.cookie('sid',token,{...options,maxAge:7200000})
-  res.redirect(303,destination)
+function connect(res, token, destination) {
+  setCookie(res, token)
+  res.redirect(303, destination)
 }
-module.exports = {load,create,connect}
+// Le dernier argument, facultatif, est le client d'une transaction
+const revokeCurrent = (tokenHash, client) => sessions.deleteSession(tokenHash, client)
+const revokeOthers = (userId, keptHash, client) => sessions.deleteOtherSessions(userId, keptHash, client)
+const revokeAll = (userId, client) => sessions.deleteUserSessions(userId, client)
+
+module.exports = {load, create, connect, setCookie, clearCookie, revokeCurrent, revokeOthers, revokeAll}

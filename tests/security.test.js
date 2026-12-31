@@ -4,8 +4,7 @@ const app = require('../src/app')
 const api = '/api/counter/reset-code'
 test('Accès et protection des formulaires',async () => {
   await request(app).get('/account').expect(302).expect('location','/login?returnTo=%2Faccount')
-  await request(app).post('/change-password').expect(303).expect('location','/login')
-  for (const path of ['register','login','logout','forgot-password','reset-password'])
+  for (const path of ['change-password','register','login','logout','forgot-password','reset-password'])
     await request(app).post('/'+path).expect(403)
   await request(app).get('/login?returnTo=https://example.org').expect(/value="\/account"/)
   await request(app).get('/inconnue').expect(404).expect(/Page introuvable/).expect('cache-control','no-store')

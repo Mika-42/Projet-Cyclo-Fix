@@ -3,6 +3,7 @@ const crypto = require('node:crypto')
 const assert = require('node:assert/strict')
 async function run() {
   assert.ok(process.env.DATABASE_URL_TEST && process.env.DATABASE_URL_TEST !== process.env.DATABASE_URL)
+  process.env.NODE_ENV = 'test'
   process.env.DATABASE_URL = process.env.DATABASE_URL_TEST
   const app = require('../src/app')
   const {pool} = require('../src/db')

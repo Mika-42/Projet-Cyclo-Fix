@@ -1,17 +1,17 @@
 const crypto = require('node:crypto')
 const {transaction} = require('../db')
+const {resetCodeKey: key} = require('../config')
 
-function key() {
-  const raw = process.env.RESET_CODE_KEY || ''
-  const bytes = Buffer.from(raw,'base64')
-  if (bytes.length !== 32 || bytes.toString('base64') !== raw) throw Error('RESET_CODE_KEY invalide')
-  return bytes
-}
 function decrypt(row) {
   const cipher = crypto.createDecipheriv('aes-256-gcm',key(),row.code_nonce)
   cipher.setAAD(Buffer.from(String(row.user_id)))
   cipher.setAuthTag(row.code_tag)
   return Buffer.concat([cipher.update(row.code_ciphertext),cipher.final()]).toString()
+}
+// Comparaison à temps constant
+function matches(row,code) {
+  const expected = Buffer.from(decrypt(row)), given = Buffer.from(String(code))
+  return expected.length === given.length && crypto.timingSafeEqual(expected,given)
 }
 async function lock(client,email) {
   const {rows:[user]} = await client.query('SELECT id FROM users WHERE email=$1 FOR UPDATE',[email])
@@ -37,4 +37,4 @@ async function requestCode(email) {
         expires_at=excluded.expires_at,attempts=0`,[id,encrypted,nonce,cipher.getAuthTag()])
   })
 }
-module.exports = {requestCode,lock,decrypt,key}
+module.exports = {requestCode,lock,decrypt,matches,key}
